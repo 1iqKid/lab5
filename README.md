@@ -1,64 +1,27 @@
-# Лабораторная работа 5
-## Разработка модульного приложения «Алгоритмическая обработка числовых рядов»
+# Лабораторная 5.2 — вариант 5
 
-### Назначение
-Приложение формирует числовые ряды, рассчитывает статистические показатели и выполняет сглаживание методами SMA, центрированной скользящей средней и EMA. Поддерживаются загрузка JSON/TXT/CSV и сохранение в JSON/CSV.
+## Запуск
+Откройте папку проекта в VS Code. `python main.py --n 20 --window 2`.
+По умолчанию: 2000 целых чисел randint(-50, 50), окно 10, seed 42, alpha 0.3.
 
-### Структура
-```text
-num_series_app/
-├── num_series/
-│   ├── __init__.py
-│   ├── generator.py
-│   ├── stats.py
-│   ├── moving_average.py
-│   ├── io_json.py
-│   └── io_file.py
-├── tests/
-│   ├── __init__.py
-│   ├── test_generator.py
-│   ├── test_stats.py
-│   ├── test_moving_average.py
-│   └── test_cli.py
-├── conftest.py
-├── pytest.ini
-├── run_self_tests.py
-├── main.py
-└── README.md
-```
+## Объяснение кода
+- `generator.py`: `_validate_n` проверяет длину; `random.Random(seed)` создаёт локальный генератор; `integer_series` реализует вариант 5. `int(n)` при range нужен для принятого в методичке случая 3.0.
+- `stats.py`: `mean` делит сумму на длину; `median` сортирует и выбирает середину; `spread` вычитает минимум из максимума; `sign_counts` считает три категории знаков; `summarize` собирает словарь.
+- `moving_average.py`: `check_window` проверяет границы; `running` хранит сумму окна; при сдвиге прибавляется новый и вычитается старый элемент. CMA допускает только нечётное окно. EMA использует предыдущий результат и alpha.
+- `io_json.py`: `json.dump` и `json.load` записывают и читают ряд и метаданные. `io_file.py`: TXT пропускает комментарии, CSV разбивает строку регулярным выражением. Дополнительно распознаётся экспортированный заголовок i,value, чтобы индексы не попадали в ряд.
+- `main.py`: build_parser разбирает CLI; obtain_series выбирает источник; затем сохранение, анализ и вывод. ValueError переводится в сообщение и код 1.
 
-### Запуск
-Требуется Python 3.9 или новее. Внешние библиотеки для работы приложения не нужны.
+## Проверки
+`python -m pip install pytest` → `python -m pytest`. Без pytest: `python run_self_tests.py`.
+`assert` проверяет результат, `pytest.approx` сравнивает float с допуском, `pytest.raises` проверяет исключения, `parametrize` запускает несколько наборов, `tmp_path` изолирует файлы, `subprocess` проверяет CLI.
 
-```bash
-python main.py --kind sine --n 20 --window 3 --alpha 0.3 --seed 7
-```
+Краевые случаи: `python main.py --n 10 --window 1` и `python main.py --n 10 --window 2`.
 
-Тип ряда: `random`, `sine` или `trend`.
+## Отличия от методички
+Примеры восстановлены с исправленными отступами и добавленным вариантом 5. Дополнительно обработаны целочисленный float n, bool, обратное чтение экспортированного CSV и создание папки экспорта. Тесты сгруппированы в классы как в методичке, но часть однотипных проверок объединена параметризацией; это не буквальная копия каждого листинга.
 
-### Загрузка и сохранение
-```bash
-python main.py --kind random --n 50 --save data/random.json
-python main.py --load data/random.json --window 5
-python main.py --load data/series.csv --window 5
-python main.py --kind trend --n 30 --export out.csv
-```
+## ЛР 5.1
+`python main.py --n 1000 --window 10 --benchmark`. Отдельный deque_average.py использует deque(maxlen=window), а moving_average.py — popleft и два отдельных замера perf_counter по 1000 повторов.
 
-При использовании `--load` параметры `--kind`, `--n` и `--seed` не используются.
-
-### Проверка
-Если установлен pytest:
-```bash
-python -m pytest -v
-```
-Без pytest:
-```bash
-python run_self_tests.py
-```
-
-### Реализованные функции
-- Генерация случайного, синусоидального и линейного рядов.
-- Среднее арифметическое, медиана, размах и сводная статистика.
-- SMA через бегущую сумму за O(n), центрированная MA с нечётным окном, EMA.
-- Чтение JSON/TXT/CSV, сохранение JSON и экспорт CSV.
-- Проверка входных данных и обработка ошибок.
+## ЛР 5.2
+Семь модулей tests проверяют генераторы, статистику, SMA/CMA/EMA, deque, JSON, TXT/CSV и CLI. run_self_tests.py регистрирует проверки декоратором @check.
